@@ -13,12 +13,14 @@ discontinuities, then check which can slide or topple.
 - Shows the slope plane, daylight envelope, slip limit, lateral limits and the
   polar and planar friction cones.
 
+![Demo: stereonet and block diagram for planar, wedge and toppling failure](kinematic_demo.gif)
+
+[MP4 version](kinematic_demo.mp4) (smaller file, sharper picture).
+
 ## Use
 
 Open `index.html` in a web browser. It is a single file that needs no server and
 no internet connection. Use **Load example** to see a worked case.
-
-Demo video: [kinematic_demo.mp4](kinematic_demo.mp4).
 
 ## Limitations
 
