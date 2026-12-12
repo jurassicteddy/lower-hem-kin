@@ -4,6 +4,9 @@ Interactive lower-hemisphere stereonet for kinematic analysis of rock-slope
 failure, with a rotatable 3D block diagram. Enter the slope and the
 discontinuities, then check which can slide or topple.
 
+**[Open the app](https://jurassicteddy.github.io/lower-hem-kin/lower-hem-kin.html)**
+runs in your browser, nothing to install.
+
 - Failure modes: planar sliding, wedge sliding, flexural toppling, direct
   toppling and oblique toppling.
 - Inputs: slope dip and dip direction, friction angle, lateral limits, and one
@@ -19,8 +22,9 @@ discontinuities, then check which can slide or topple.
 
 ## Use
 
-Open `index.html` in a web browser. It is a single file that needs no server and
-no internet connection. Use **Load example** to see a worked case.
+Open the link above, or open `lower-hem-kin.html` from a download in a web browser.
+It is a single file that needs no server and no internet connection. Use
+**Load example** to see a worked case.
 
 ## Limitations
 
