@@ -28,10 +28,11 @@ It is a single file that needs no server and no internet connection. Use
 
 ## Limitations
 
-- It follows the kinematic-analysis concepts of the Maptek PointModeller
-  documentation. The boundaries of the direct and oblique toppling zones follow
+- Not affiliated with or endorsed by Maptek. It follows the kinematic-analysis
+  concepts of the Maptek PointModeller documentation. The boundaries of the direct and oblique toppling zones follow
   the usual stereonet convention and may differ from other software.
 - It checks kinematic feasibility only. It does not calculate a factor of safety.
+- Educational tool; not a substitute for a geotechnical engineer's judgement.
 - Not yet reviewed by a second person.
 
 ## Contributors
