@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+frames/
+__pycache__/
+*.backup.html

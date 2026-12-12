@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinematic Analysis — Stereonet & Block Diagram</title>
+<style>
+  :root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2330;--mute:#667085;--line:#d9dde4;--acc:#2f6fdb;}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  header h1{font-size:17px;margin:0}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px}
+  .tabs button{border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit}
+  .tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  main{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 10px}
+  .ctl{margin-bottom:12px}
+  .ctl label{display:flex;justify-content:space-between;font-weight:600;margin-bottom:3px}
+  .ctl label span{font-weight:400;color:var(--mute)}
+  .ctl .row{display:flex;gap:8px;align-items:center}
+  .ctl input[type=range]{flex:1}
+  .ctl input[type=number]{width:62px;padding:3px 5px;border:1px solid var(--line);border-radius:6px;font:inherit}
+  details.def{margin-top:5px;font-size:12px}
+  details.def summary{cursor:pointer;color:var(--acc);list-style:none;user-select:none}
+  details.def summary::-webkit-details-marker{display:none}
+  details.def summary::before{content:"ⓘ ";}
+  details.def summary::after{content:" ▾";font-size:10px}
+  details.def[open] summary::after{content:" ▴"}
+  details.def p{margin:6px 0 2px;padding:8px 10px;background:#eef3fc;border-left:3px solid var(--acc);border-radius:6px;color:var(--ink)}
+  textarea{width:100%;height:150px;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+  .btns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .btns button,.seg button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 9px;cursor:pointer;font:inherit;font-size:12px}
+  .seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+  .seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .views{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:1200px){.views{grid-template-columns:1fr}}
+  .canvasWrap{position:relative;display:flex;justify-content:center}
+  canvas#net{width:100%;max-width:600px;aspect-ratio:1/1;cursor:crosshair}
+  svg#block{width:100%;height:560px;cursor:grab;touch-action:none}
+  svg#block:active{cursor:grabbing}
+  .readout{font:12px ui-monospace,Menlo,monospace;color:var(--mute);min-height:18px;text-align:center}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-top:8px}
+  .legend i{display:inline-block;width:14px;height:10px;margin-right:5px;vertical-align:middle;border:1px solid #0003}
+  .legend i.ln{height:0;border:0;border-top:2px solid;width:16px}
+  .legend i.dash{border-top-style:dashed}
+  .stats{font-size:13px}
+  .stats b{font-variant-numeric:tabular-nums}
+  .crit{margin-top:16px}
+  .crit p{margin:6px 0}
+  .muted{color:var(--mute);font-size:12px}
+  .hint{font-size:12px;color:var(--mute);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kinematic Analysis: Stereonet &amp; Block Diagram</h1>
+  <div class="tabs" id="tabs">
+    <button data-m="planar" class="on">Planar sliding</button>
+    <button data-m="wedge">Wedge sliding</button>
+    <button data-m="flexural">Flexural toppling</button>
+    <button data-m="direct">Direct toppling</button>
+    <button data-m="oblique">Oblique toppling</button>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <h2>Slope &amp; strength</h2>
+      <div class="ctl"><label>Slope dip <span>ψ<sub>f</sub> (°)</span></label>
+        <div class="row"><input type="range" id="sd" min="10" max="89" value="60"><input type="number" id="sdN" min="10" max="89" value="60"></div>
+        <details class="def"><summary>What is slope dip?</summary><p>The angle of the slope face (pit wall or bench face) measured downward from horizontal, from 0° (flat) to 90° (vertical). It sets the <b>slope plane</b> great circle on the stereonet, and with the dip direction it sets the <b>daylight envelope</b>. Steeper slopes expose more discontinuities, so more of them can daylight.</p></details></div>
+      <div class="ctl"><label>Slope dip direction <span>α<sub>f</sub> (°)</span></label>
+        <div class="row"><input type="range" id="sdd" min="0" max="359" value="180"><input type="number" id="sddN" min="0" max="359" value="180"></div>
+        <details class="def"><summary>What is slope dip direction?</summary><p>The compass bearing, measured clockwise from north (0–359°), of the direction the slope face points downhill. For example, 180° is a face looking south. Failures move roughly in this direction, and the <b>lateral limits</b> are centred on it.</p></details></div>
+      <div class="ctl"><label>Friction angle <span>φ (°)</span></label>
+        <div class="row"><input type="range" id="phi" min="0" max="60" value="30"><input type="number" id="phiN" min="0" max="60" value="30"></div>
+        <details class="def"><summary>What is friction angle?</summary><p>The shear strength of a discontinuity surface expressed as an angle, assuming friction only and no cohesion. A block on a plane slides only if the plane, or the intersection line, dips more steeply than φ. It sets the <b>polar</b> and <b>planar friction cones</b> and the <b>slip limit</b> (slope dip − φ). Typical values are 25–40°, depending on rock type, roughness and infill.</p></details></div>
+      <div class="ctl"><label>Lateral limits <span>± (°)</span></label>
+        <div class="row"><input type="range" id="ll" min="5" max="45" value="20"><input type="number" id="llN" min="5" max="45" value="20"></div>
+        <details class="def"><summary>What are lateral limits?</summary><p>An angular tolerance (±) either side of the slope dip direction. Planes whose dip direction falls outside it strike too obliquely to the face to start sliding or toppling, because side rock restrains the block. Values of ±20° to ±30° are commonly used. It is drawn as two dashed lines on the stereonet.</p></details></div>
+      <div class="ctl"><label>Projection <span>lower hemisphere</span></label>
+        <div class="seg" id="proj"><button data-p="area" class="on">Equal area</button><button data-p="angle">Equal angle</button></div></div>
+      <div class="ctl"><label style="font-weight:400"><span style="color:inherit"><input type="checkbox" id="grid" checked> Show polar grid (10°)</span></label></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Discontinuities</h2>
+      <div class="muted">One plane per line: <code>dip dipdirection</code> (e.g. <code>45 175</code>). Intersections are computed for every pair.</div>
+      <textarea id="data" spellcheck="false"></textarea>
+      <div class="btns"><button id="apply">Update plot</button><button id="example">Load example</button><button id="clear">Clear</button></div>
+      <div class="muted" id="parseMsg" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Results</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="views">
+      <div class="card">
+        <h2 id="netTitle">Stereonet</h2>
+        <div class="canvasWrap"><canvas id="net"></canvas></div>
+        <div class="readout" id="readout">Move over the stereonet to read orientations</div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card">
+        <h2 id="blockTitle">Block diagram</h2>
+        <svg id="block" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="hint">Drag to rotate · double-click to reset view</div>
+      </div>
+    </div>
+    <div class="card crit">
+      <h2>Kinematic criteria for this mode</h2>
+      <div id="criteria"></div>
+      <p class="muted">Based on the Maptek PointModeller kinematic analysis concepts (slope plane, daylight envelope, slip limit, lateral limits, polar and planar friction cones). The direct/oblique toppling zone boundaries follow the usual stereonet convention and are an interpretation. Use them for screening only, not as a substitute for a stability analysis.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const D2R = Math.PI/180;
+const S = {sd:60, sdd:180, phi:30, ll:20, proj:"area", mode:"planar", grid:true};
+let planes = [], poles = [], inters = [];
+
+/* ---------- geometry helpers ---------- */
+const ad = (a,b) => ((((a-b)%360)+540)%360)-180;          // signed angular difference
+const norm360 = a => ((a%360)+360)%360;
+function appDip(trend){                                    // apparent slope dip along a trend
+  return Math.atan(Math.tan(S.sd*D2R)*Math.cos((trend-S.sdd)*D2R))/D2R;
+}
+function vecFromTP(t,p){ return [Math.sin(t*D2R)*Math.cos(p*D2R), Math.cos(t*D2R)*Math.cos(p*D2R), -Math.sin(p*D2R)]; } // E,N,Up
+function tpFromVec(v){
+  let [e,n,u]=v; if(u>0){e=-e;n=-n;u=-u;}
+  const L=Math.hypot(e,n,u); return {t:norm360(Math.atan2(e,n)/D2R), p:Math.asin(Math.min(1,-u/L))/D2R};
+}
+function poleOf(dip,dd){ return {t:norm360(dd+180), p:90-dip}; }
+function normalOf(dip,dd){ return vecFromTP(norm360(dd+180), 90-dip); }
+function cross(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+
+/* ---------- kinematic tests ---------- */
+function planarCrit(t,p){ const dip=90-p, dd=norm360(t+180);
+  return dip>S.phi && dip<appDip(dd) && Math.abs(ad(dd,S.sdd))<=S.ll; }
+function wedgeCrit(t,p){ return p>S.phi && Math.abs(ad(t,S.sdd))<90 && p<appDip(t); }
+function flexCrit(t,p){ return p < S.sd-S.phi && Math.abs(ad(t,S.sdd))<=S.ll; }
+function directInt(t,p){ // 0 none, 1 zone1 direct, 2 zone2 direct, 3 zone3 oblique
+  const d=Math.abs(ad(t,S.sdd));
+  const inside = d<90 ? p>appDip(t) : true;          // inside the slope great circle
+  if(!inside) return 0;
+  const within = Math.min(d,180-d)<=S.ll;
+  if(within) return 1;
+  if(p>90-S.phi) return 3;                               // near-vertical, outside lateral limits
+  if(p>S.phi) return 2;
+  return 0;
+}
+function directBase(t,p){ // 0 none, 1 base plane can slide (zone 1), 2 base plane toppling-only (zones 2&3)
+  const dip=90-p, dd=norm360(t+180);
+  if(!(dip<appDip(dd) && Math.abs(ad(dd,S.sdd))<=S.ll)) return 0;
+  return dip>S.phi ? 1 : 2;
+}
+
+/* ---------- data ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function exampleData(){
+  const r=mulberry32(7), sets=[[45,175,8],[78,0,8],[62,130,7],[58,232,7],[12,185,5],[84,95,5]];
+  const out=["# dip  dipdir"];
+  for(const [d,a,n] of sets) for(let i=0;i<n;i++){
+    const dip=Math.max(1,Math.min(89,d+(r()-.5)*14)), dd=norm360(a+(r()-.5)*20);
+    out.push(dip.toFixed(0).padStart(3)+"  "+dd.toFixed(0).padStart(3));
+  }
+  return out.join("\n");
+}
+function parseData(){
+  const txt=document.getElementById("data").value; planes=[]; let bad=0;
+  for(const line of txt.split(/\n/)){
+    const l=line.replace(/#.*/,"").trim(); if(!l) continue;
+    const nums=l.match(/-?\d+(\.\d+)?/g);
+    if(!nums||nums.length<2){bad++;continue;}
+    const dip=+nums[0], dd=+nums[1];
+    if(dip<0||dip>90||isNaN(dd)){bad++;continue;}
+    planes.push({dip, dd:norm360(dd)});
+  }
+  poles=planes.map(p=>poleOf(p.dip,p.dd));
+  inters=[];
+  for(let i=0;i<planes.length;i++) for(let j=i+1;j<planes.length;j++){
+    const c=cross(normalOf(planes[i].dip,planes[i].dd), normalOf(planes[j].dip,planes[j].dd));
+    if(Math.hypot(...c)<0.05) continue;                   // near-parallel planes
+    inters.push(tpFromVec(c));
+  }
+  document.getElementById("parseMsg").textContent =
+    `${planes.length} planes · ${inters.length} intersections` + (bad?` · ${bad} line(s) ignored`:"");
+}
+
+/* ---------- stereonet ---------- */
+const cv=document.getElementById("net"), ctx=cv.getContext("2d");
+let NS=600, C=300, R=270, DPR=1;
+function setupCanvas(){
+  DPR=Math.min(2,window.devicePixelRatio||1); NS=Math.round(600*DPR);
+  cv.width=NS; cv.height=NS; C=NS/2; R=NS/2-32*DPR;
+}
+function rOf(p){ const a=(90-p)*D2R/2; return S.proj==="area" ? R*Math.SQRT2*Math.sin(a) : R*Math.tan(a); }
+function pOfR(r){ return S.proj==="area" ? 90-2*Math.asin(Math.min(1,r/(R*Math.SQRT2)))/D2R : 90-2*Math.atan(r/R)/D2R; }
+function xy(t,p){ const r=rOf(p); return [C+r*Math.sin(t*D2R), C-r*Math.cos(t*D2R)]; }
+
+function zonePixel(t,p,px,py){
+  const m=S.mode;
+  if(m==="planar") return planarCrit(t,p)?[248,190,180]:null;
+  if(m==="wedge")  return wedgeCrit(t,p)?[248,190,180]:null;
+  if(m==="flexural") return flexCrit(t,p)?[248,190,180]:null;
+  // direct / oblique
+  const z=directInt(t,p), b=directBase(t,p);
+  let col = z===1?[247,175,165] : z===2?[251,209,160] : z===3?[250,236,150] : null;
+  if(b && ((px+py)%Math.round(7*DPR)) < 1.3*DPR) col = b===1?[40,80,190]:[110,150,225];
+  return col;
+}
+
+function pathTP(pts){ ctx.beginPath(); pts.forEach((q,i)=>{const [x,y]=xy(q.t,q.p); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); }
+function greatCircle(dip,dd){
+  const s=[Math.sin((dd-90)*D2R),Math.cos((dd-90)*D2R),0];
+  const dv=[Math.sin(dd*D2R)*Math.cos(dip*D2R),Math.cos(dd*D2R)*Math.cos(dip*D2R),-Math.sin(dip*D2R)];
+  const pts=[]; for(let th=0;th<=180;th+=1){const c=Math.cos(th*D2R),sn=Math.sin(th*D2R);
+    pts.push(tpFromVec([c*s[0]+sn*dv[0],c*s[1]+sn*dv[1],c*s[2]+sn*dv[2]-1e-12]));}
+  return pts;
+}
+function stroke(color,w,dash){ ctx.strokeStyle=color; ctx.lineWidth=w*DPR; ctx.setLineDash(dash?dash.map(d=>d*DPR):[]); ctx.stroke(); ctx.setLineDash([]); }
+function smallCircle(plunge,color,w,dash){ ctx.beginPath(); ctx.arc(C,C,rOf(plunge),0,2*Math.PI); stroke(color,w,dash); }
+function radial(trend,color,w,dash,both){
+  const [x,y]=xy(trend,0); ctx.beginPath();
+  if(both){const [x2,y2]=xy(trend+180,0); ctx.moveTo(x2,y2);} else ctx.moveTo(C,C);
+  ctx.lineTo(x,y); stroke(color,w,dash);
+}
+
+function drawNet(){
+  const img=ctx.createImageData(NS,NS), d=img.data;
+  for(let py=0;py<NS;py++) for(let px=0;px<NS;px++){
+    const dx=px-C, dy=py-C, r=Math.hypot(dx,dy); if(r>R) continue;
+    const t=norm360(Math.atan2(dx,-dy)/D2R), p=pOfR(r);
+    const col=zonePixel(t,p,px,py)||[255,255,255], k=(py*NS+px)*4;
+    d[k]=col[0];d[k+1]=col[1];d[k+2]=col[2];d[k+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+
+  if(S.grid){
+    for(let p=10;p<90;p+=10) smallCircle(p,"#0000001a",1);
+    for(let t=0;t<180;t+=10) radial(t,"#0000001a",1,null,true);
+  }
+  // primitive + ticks
+  ctx.beginPath(); ctx.arc(C,C,R,0,2*Math.PI); stroke("#222",1.5);
+  ctx.fillStyle="#222"; ctx.font=`${13*DPR}px system-ui`; ctx.textAlign="center"; ctx.textBaseline="middle";
+  [["N",0],["E",90],["S",180],["W",270]].forEach(([l,t])=>{const rr=R+16*DPR; ctx.fillText(l,C+rr*Math.sin(t*D2R),C-rr*Math.cos(t*D2R));});
+  for(let t=0;t<360;t+=10){const a=t*D2R,l=(t%90?5:9)*DPR; ctx.beginPath(); ctx.moveTo(C+R*Math.sin(a),C-R*Math.cos(a)); ctx.lineTo(C+(R+l)*Math.sin(a),C-(R+l)*Math.cos(a)); stroke("#222",1);}
+  ctx.beginPath(); ctx.moveTo(C-5*DPR,C); ctx.lineTo(C+5*DPR,C); ctx.moveTo(C,C-5*DPR); ctx.lineTo(C,C+5*DPR); stroke("#222",1);
+
+  const m=S.mode;
+  // overlays
+  if(["planar","wedge","flexural","direct","oblique"].includes(m)){ pathTP(greatCircle(S.sd,S.sdd)); stroke("#1d4ed8",2.2); }
+  if(m==="planar"){
+    const pts=[]; for(let dd=S.sdd-89.9;dd<=S.sdd+89.9;dd+=0.5){const dip=Math.max(0,appDip(dd)); pts.push(poleOf(dip,dd));}
+    pathTP(pts); stroke("#7c3aed",1.8,[6,4]);
+    smallCircle(90-S.phi,"#059669",1.8);
+    radial(S.sdd+180+S.ll,"#444",1.4,[3,3]); radial(S.sdd+180-S.ll,"#444",1.4,[3,3]);
+  }
+  if(m==="wedge"){ smallCircle(S.phi,"#059669",1.8); }
+  if(m==="flexural"){
+    pathTP(greatCircle(Math.max(0,S.sd-S.phi),S.sdd)); stroke("#b45309",1.8,[6,4]);
+    radial(S.sdd+S.ll,"#444",1.4,[3,3]); radial(S.sdd-S.ll,"#444",1.4,[3,3]);
+  }
+  if(m==="direct"||m==="oblique"){
+    smallCircle(90-S.phi,"#059669",1.6); smallCircle(S.phi,"#0d9488",1.6,[2,3]);
+    radial(S.sdd+S.ll,"#444",1.4,[3,3],true); radial(S.sdd-S.ll,"#444",1.4,[3,3],true);
+  }
+  // slope dip direction arrow
+  { const [x,y]=xy(S.sdd,0), [x0,y0]=xy(S.sdd,S.sd); ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x,y); stroke("#1d4ed8",1,[1,3]); }
+
+  // data
+  const showPoles = ["planar","flexural","direct","oblique"].includes(m);
+  const showInts  = ["wedge","direct","oblique"].includes(m);
+  if(showInts) for(const q of inters){
+    const crit = m==="wedge"? wedgeCrit(q.t,q.p) : (m==="oblique"? directInt(q.t,q.p)===3 : directInt(q.t,q.p)>0 && directInt(q.t,q.p)<3);
+    const [x,y]=xy(q.t,q.p), s=2.6*DPR; ctx.beginPath(); ctx.moveTo(x-s,y-s); ctx.lineTo(x+s,y+s); ctx.moveTo(x-s,y+s); ctx.lineTo(x+s,y-s);
+    stroke(crit?"#b91c1c":"#6b7280aa", crit?1.6:1);
+  }
+  if(showPoles) for(const q of poles){
+    const crit = m==="planar"?planarCrit(q.t,q.p): m==="flexural"?flexCrit(q.t,q.p): directBase(q.t,q.p)>0;
+    const [x,y]=xy(q.t,q.p); ctx.beginPath(); ctx.arc(x,y,4*DPR,0,2*Math.PI);
+    ctx.fillStyle=crit?"#dc2626":"#111"; ctx.fill(); ctx.lineWidth=1.2*DPR; ctx.strokeStyle="#fff"; ctx.stroke();
+  }
+}
+
+/* ---------- legend, stats, criteria ---------- */
+const SW=(c)=>`<i style="background:${c}"></i>`, LN=(c,dash)=>`<i class="ln${dash?" dash":""}" style="border-top-color:${c}"></i>`;
+function legend(){
+  const m=S.mode, L=[];
+  L.push(LN("#1d4ed8")+"Slope plane");
+  if(m==="planar") L.push(LN("#7c3aed",1)+"Daylight envelope", LN("#059669")+"Polar friction cone", LN("#444",1)+"Lateral limits", SW("rgb(248,190,180)")+"Critical pole zone", '<i style="background:#dc2626;border-radius:50%;width:9px;height:9px"></i>Critical pole');
+  if(m==="wedge") L.push(LN("#059669")+"Planar friction cone", SW("rgb(248,190,180)")+"Critical intersection zone", '<span style="color:#b91c1c;font-weight:700;margin-right:4px">×</span>Critical intersection');
+  if(m==="flexural") L.push(LN("#b45309",1)+"Slip limit plane", LN("#444",1)+"Lateral limits", SW("rgb(248,190,180)")+"Critical pole zone", '<i style="background:#dc2626;border-radius:50%;width:9px;height:9px"></i>Critical pole');
+  if(m==="direct"||m==="oblique") L.push(LN("#059669")+"Polar friction cone", LN("#0d9488",1)+"Planar friction cone", LN("#444",1)+"Lateral limits",
+      SW("rgb(247,175,165)")+"Intersection zone 1 (direct)", SW("rgb(251,209,160)")+"Intersection zone 2 (direct)", SW("rgb(250,236,150)")+"Intersection zone 3 (oblique)",
+      SW("repeating-linear-gradient(45deg,#2850be 0 2px,#fff 2px 6px)")+"Base-plane poles: can slide (zone 1)", SW("repeating-linear-gradient(45deg,#6e96e1 0 2px,#fff 2px 6px)")+"Base-plane poles: no sliding (zones 2 & 3)");
+  document.getElementById("legend").innerHTML=L.map(x=>`<span>${x}</span>`).join("");
+}
+function pct(a,b){return b?` (${(100*a/b).toFixed(0)}%)`:"";}
+function stats(){
+  const m=S.mode; let h="";
+  if(m==="planar"){const c=poles.filter(q=>planarCrit(q.t,q.p)).length; h=`Critical poles: <b>${c}</b> / ${poles.length}${pct(c,poles.length)}`;}
+  if(m==="wedge"){const c=inters.filter(q=>wedgeCrit(q.t,q.p)).length; h=`Critical intersections: <b>${c}</b> / ${inters.length}${pct(c,inters.length)}`;}
+  if(m==="flexural"){const c=poles.filter(q=>flexCrit(q.t,q.p)).length; h=`Critical poles: <b>${c}</b> / ${poles.length}${pct(c,poles.length)}`;}
+  if(m==="direct"||m==="oblique"){
+    const z=[0,0,0,0]; inters.forEach(q=>z[directInt(q.t,q.p)]++);
+    const b=[0,0,0]; poles.forEach(q=>b[directBase(q.t,q.p)]++);
+    h=`Intersections, zone 1 (direct): <b>${z[1]}</b>${pct(z[1],inters.length)}<br>
+       Intersections, zone 2 (direct): <b>${z[2]}</b>${pct(z[2],inters.length)}<br>
+       Intersections, zone 3 (oblique): <b>${z[3]}</b>${pct(z[3],inters.length)}<br>
+       Base planes that can slide: <b>${b[1]}</b> / ${poles.length}<br>
+       Base planes, no sliding: <b>${b[2]}</b> / ${poles.length}`;
+  }
+  document.getElementById("stats").innerHTML=h;
+}
+const CRIT={
+  planar:`<p><b>Planar sliding:</b> a block or layer dislodges and slides down a single failure plane. Poles are plotted.</p>
+    <p>A pole is <b>critical</b> when it is <b>outside the polar friction cone</b> (plane dip &gt; φ), <b>inside the daylight envelope</b> (plane dip &lt; apparent slope dip in its dip direction, so it daylights in the face) and <b>between the lateral limits</b> (dip direction within ±LL of the slope dip direction).</p>`,
+  wedge:`<p><b>Wedge sliding:</b> a block slides along the line where two discontinuities intersect. Intersections are plotted.</p>
+    <p>An intersection is <b>critical</b> when it is <b>inside the planar friction cone</b> (plunge &gt; φ) and <b>outside, or shallower than, the slope plane</b> (plunge &lt; apparent slope dip along its trend, so the line daylights in the face).</p>`,
+  flexural:`<p><b>Flexural toppling:</b> steep layers dipping into the slope flex forward and slip on one another. Poles are plotted.</p>
+    <p>Slip limit plane: dip = ψ<sub>f</sub> − φ, dip direction = α<sub>f</sub>. A pole is <b>critical</b> when it is <b>outside, or steeper than, the slip limit plane</b> (pole plunge &lt; ψ<sub>f</sub> − φ) and <b>between the lateral limits</b> (pole trend within ±LL of α<sub>f</sub>, so the plane dips into the slope).</p>`,
+  direct:`<p><b>Direct toppling:</b> steep blocks break and rotate forward over a basal plane. Intersections give the column axes and poles give the base planes.</p>
+    <p><b>Intersections:</b> must lie inside the slope great circle. <b>Zone 1</b> (direct) is within the lateral limits. <b>Zone 2</b> (direct) is outside the lateral limits with plunge between φ and 90 − φ. <b>Zone 3</b> (oblique) is outside the lateral limits and near-vertical (plunge &gt; 90 − φ).</p>
+    <p><b>Base planes:</b> must daylight and lie within the lateral limits. A pole <b>outside the polar friction cone</b> (zone 1) can also slide, so sliding and toppling may combine. A pole <b>inside it</b> (zones 2 &amp; 3) will not slide but can still release blocks.</p>`,
+};
+CRIT.oblique = `<p><b>Oblique toppling:</b> as intersections approach vertical and lie outside the lateral limits, blocks are more likely to topple sideways. Critical intersections are those in <b>zone 3</b>.</p>` + CRIT.direct;
+
+/* ---------- block diagram (tiny 3D renderer to SVG) ---------- */
+const svg=document.getElementById("block");
+const view={yaw:-38, elev:24};
+const COL={rock:[196,178,150], ground:[170,170,160], slide:[214,92,74], block:[232,160,60], scar:[150,60,50], layer:[180,162,135]};
+function prism(sec,x0,x1,color,opt={}){
+  const n=sec.length, verts=[...sec.map(([y,z])=>[x0,y,z]), ...sec.map(([y,z])=>[x1,y,z])];
+  const faces=[[...Array(n).keys()].reverse(), [...Array(n).keys()].map(i=>i+n)];
+  for(let i=0;i<n;i++){const j=(i+1)%n; faces.push([i,j,n+j,n+i]);}
+  return {verts,faces,color,...opt};
+}
+function tetra(A,B,Cc,D,color,opt={}){ return {verts:[A,B,Cc,D],faces:[[0,1,2],[0,1,3],[0,2,3],[1,2,3]],color,...opt}; }
+const rotX=(v,yp,zp,a)=>{const c=Math.cos(a*D2R),s=Math.sin(a*D2R),y=v[1]-yp,z=v[2]-zp;return [v[0],yp+y*c+z*s,zp-y*s+z*c];};
+const rotY=(v,xp,zp,a)=>{const c=Math.cos(a*D2R),s=Math.sin(a*D2R),x=v[0]-xp,z=v[2]-zp;return [xp+x*c+z*s,v[1],zp-x*s+z*c];};
+const xf=(o,f)=>{o.verts=o.verts.map(f);return o;};
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const unit=a=>{const l=Math.hypot(...a)||1;return mul(a,1/l);}, dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function buildScene(){
+  const H=100, W=100, sd=S.sd, phi=S.phi, toe=H/Math.tan(sd*D2R);
+  const zs=y=> y<=0?H : y>=toe?0 : H-y*Math.tan(sd*D2R);
+  const objs=[], arrows=[], labels=[];
+  const slopeSec=L=>[[-L,0],[toe,0],[0,H],[-L,H]];
+  const floor=(L)=>prism([[-L,-14],[toe+90,-14],[toe+90,0],[-L,0]],-W,W,COL.ground);
+  const m=S.mode;
+
+  if(m==="planar"){
+    const psi=clamp((phi+sd)/2,5,sd-4), yTop=toe-H/Math.tan(psi*D2R), L=Math.max(140,-yTop+40), w=60;
+    objs.push(floor(L));
+    objs.push(prism(slopeSec(L),-W,-w,COL.rock), prism(slopeSec(L),w,W,COL.rock));
+    objs.push(prism([[-L,0],[toe,0],[yTop,H],[-L,H]],-w,w,COL.rock,{fc:{3:COL.slide}}));
+    const s=16, d=[0,Math.cos(psi*D2R)*s,-Math.sin(psi*D2R)*s];
+    objs.push(xf(prism([[yTop,H],[toe,0],[0,H]],-w,w,COL.block),v=>add(v,d)));
+    const c=[0,(yTop+toe)/2+d[1],H*0.55+d[2]];
+    arrows.push([c, add(c,[0,Math.cos(psi*D2R)*55,-Math.sin(psi*D2R)*55])]);
+    labels.push([[w+4,(yTop+toe)/2,H/2],`Sliding plane ${psi.toFixed(0)}°`],[[W,toe/2,H/2+6],`Slope face ${sd}°`]);
+  }
+  else if(m==="wedge"){
+    const psi=clamp((phi+sd)/2,5,sd-4), yB=toe-H/Math.tan(psi*D2R), L=Math.max(140,-yB+40), a=60;
+    objs.push(floor(L));
+    objs.push(prism(slopeSec(L),-W,W,COL.rock));
+    const A=[0,toe,0], B=[0,yB,H], C1=[-a,0,H], C2=[a,0,H];
+    objs.push({verts:[A,B,C1,C2],faces:[[0,1,2],[0,1,3]],color:COL.scar,cull:false,layer:1});
+    const dir=unit(sub(A,B)), d=mul(dir,18);
+    objs.push(xf(tetra(A,B,C1,C2,COL.block,{layer:2}),v=>add(v,d)));
+    const c=add(mul(add(add(A,B),add(C1,C2)),0.25),d);
+    arrows.push([c,add(c,mul(dir,60))]);
+    labels.push([add(mul(add(A,B),.5),[0,0,0]),`Line of intersection ${psi.toFixed(0)}°`],[[W,toe/2,H/2+6],`Slope face ${sd}°`]);
+  }
+  else if(m==="flexural"){
+    const delta=clamp(90-(sd-phi)+10,55,88), cot=1/Math.tan(delta*D2R), t=13;
+    const yS=Math.min(-60,-H*cot-5), L=140;
+    objs.push(floor(L));
+    objs.push(prism([[-L,0],[yS,0],[yS+H*cot,H],[-L,H]],-W,W,COL.rock));
+    const slabs=[]; let y=yS;
+    while(y<toe+4){ let h=H; for(let k=0;k<3;k++) h=zs(y+t/2+h*cot); if(h<6) break;
+      slabs.push({y,h}); y+=t; }
+    slabs.forEach((sl,i)=>{
+      const fromFront=slabs.length-1-i, ang = fromFront<4 ? (4-fromFront)*4.5 : 0;
+      const o=prism([[sl.y,0],[sl.y+t-1.2,0],[sl.y+t-1.2+sl.h*cot,sl.h],[sl.y+sl.h*cot,sl.h]],-W,W,i%2?COL.layer:COL.rock);
+      xf(o,v=>rotX(v,sl.y+t-1.2,0,ang)); objs.push(o);
+      if(ang>0){const top=rotX([0,sl.y+t/2+sl.h*cot,sl.h],sl.y+t,0,ang); arrows.push([add(top,[0,0,6]),add(top,[0,26,-4])]);}
+    });
+    labels.push([[W,yS+H*cot/2,H+8],`Layers dip ${delta.toFixed(0)}° into slope`],[[W,toe/2,H/2+10],`Slope face ${sd}°`]);
+  }
+  else { // direct & oblique toppling
+    const oblique = m==="oblique";
+    const beta=clamp(phi*0.4,3,15), tb=Math.tan(beta*D2R), yS=-30, yF=toe+8, L=140, bw=22;
+    const zb=y=>Math.max(0,(yF-y)*tb);
+    objs.push(floor(L));
+    objs.push(prism([[-L,0],[yS,0],[yS,H],[-L,H]],-W,W,COL.rock));
+    objs.push(prism([[yS,0],[yF,0],[yS,zb(yS)]],-W,W,COL.rock,{fc:{3:COL.slide}}));
+    const rows=[]; for(let y=yS;y+bw*0.6<toe+6;y+=bw) rows.push(y);
+    const xs=oblique?[[-W,-36],[-33,31],[34,W]]:[[-W,-35],[-32,32],[35,W]];
+    rows.forEach((y0,i)=>{
+      const y1=y0+bw-1.5, top=Math.max(zb(y0)+22,zs(y0+bw/2)), frac=rows.length>1?i/(rows.length-1):1;
+      const tilt=4+16*frac*frac;
+      xs.forEach(([x0,x1],k)=>{
+        const o=prism([[y0,zb(y0)],[y1,zb(y1)],[y1,top],[y0,top]],x0+1,x1-1,(i+k)%2?COL.layer:COL.block);
+        if(!oblique) xf(o,v=>rotX(v,y1,zb(y1),tilt));
+        else xf(o,v=>rotX(rotY(v,x1-1,zb(y1),tilt*0.9),y1,zb(y1),tilt*0.35));
+        objs.push(o);
+      });
+      if(i===rows.length-1){
+        const p=[0,y1,top+4];
+        arrows.push(oblique?[p,add(p,[40,12,-6])]:[p,add(p,[0,36,-8])]);
+      }
+    });
+    labels.push([[W,(yS+yF)/2,zb((yS+yF)/2)-6],`Base plane ${beta.toFixed(0)}°`],[[W,yS,H+6],oblique?"Columns topple sideways":"Columns topple forward"]);
+  }
+  // dip-direction arrow on floor
+  arrows.push([[0,toe+30,0.5],[0,toe+80,0.5],"#1d4ed8"]);
+  labels.push([[0,toe+84,0],`Slope dip direction ${S.sdd}°`]);
+  return {objs,arrows,labels};
+}
+
+function renderBlock(){
+  const {objs,arrows,labels}=buildScene();
+  const cy=Math.cos(view.yaw*D2R), sy=Math.sin(view.yaw*D2R), ce=Math.cos(view.elev*D2R), se=Math.sin(view.elev*D2R);
+  const P=v=>{const x1=v[0]*cy-v[1]*sy, y1=v[0]*sy+v[1]*cy; return [-x1, -(v[2]*ce - y1*se), y1*ce+v[2]*se];};
+  const vis=n=>{const ny=n[0]*sy+n[1]*cy; return ny*ce+n[2]*se;};
+  const Lgt=unit([-0.5,0.7,0.85]);
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  const polys=[];
+  objs.forEach((o,oi)=>{
+    const cen=mul(o.verts.reduce(add,[0,0,0]),1/o.verts.length);
+    const depth=P(cen)[2];
+    o.faces.forEach((f,fi)=>{
+      const V=f.map(i=>o.verts[i]);
+      let n=unit(cross(sub(V[1],V[0]),sub(V[2],V[0])));
+      const fc=mul(V.reduce(add,[0,0,0]),1/V.length);
+      if(dot(n,sub(fc,cen))<0) n=mul(n,-1);
+      if(o.cull!==false && vis(n)<=1e-6) return;
+      if(o.cull===false && vis(n)>0) n=mul(n,-1);   // scar: seen from inside
+      const k=0.5+0.5*Math.max(0,dot(n,Lgt)) + (o.cull===false?0.15:0);
+      const base=(o.fc&&o.fc[fi])||o.color, rgb=base.map(c=>Math.round(Math.min(255,c*k)));
+      const pts=V.map(P); pts.forEach(([x,y])=>{minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);});
+      polys.push({layer:o.layer||0,depth,fdepth:P(fc)[2],pts,fill:`rgb(${rgb})`});
+    });
+  });
+  polys.sort((a,b)=>a.layer-b.layer || a.depth-b.depth || a.fdepth-b.fdepth);
+  const pad=40, vbW=maxX-minX+2*pad, vbH=maxY-minY+2*pad;
+  svg.setAttribute("viewBox",`${minX-pad} ${minY-pad} ${vbW} ${vbH}`);
+  const sc=vbW/600;
+  let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker></defs>`;
+  for(const p of polys) h+=`<polygon points="${p.pts.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ")}" fill="${p.fill}" stroke="#2b2b2b" stroke-width="${0.7*sc}" stroke-linejoin="round"/>`;
+  for(const [a,b,c] of arrows){const A=P(a),B=P(b);
+    h+=`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${c||"#111"}" stroke-width="${2.6*sc}" marker-end="url(#${c?"ahb":"ah"})"/>`;}
+  for(const [p,t] of labels){const A=P(p);
+    h+=`<text x="${A[0]}" y="${A[1]}" font-size="${12*sc}" font-family="system-ui" fill="#111" stroke="#fff" stroke-width="${3*sc}" paint-order="stroke" text-anchor="middle">${t}</text>`;}
+  svg.innerHTML=h;
+}
+let drag=null;
+svg.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,yaw:view.yaw,elev:view.elev};svg.setPointerCapture(e.pointerId);});
+svg.addEventListener("pointermove",e=>{if(!drag)return; view.yaw=drag.yaw-(e.clientX-drag.x)*0.5; view.elev=clamp(drag.elev+(e.clientY-drag.y)*0.4,2,88); renderBlock();});
+svg.addEventListener("pointerup",()=>drag=null);
+svg.addEventListener("dblclick",()=>{view.yaw=-38;view.elev=24;renderBlock();});
+
+/* ---------- UI wiring ---------- */
+const TITLES={planar:"Planar sliding",wedge:"Wedge sliding",flexural:"Flexural toppling",direct:"Direct toppling",oblique:"Oblique toppling"};
+function renderAll(){
+  drawNet(); legend(); stats(); renderBlock();
+  document.getElementById("criteria").innerHTML=CRIT[S.mode];
+  document.getElementById("netTitle").textContent=`Stereonet: ${TITLES[S.mode]} (lower hemisphere, ${S.proj==="area"?"equal area":"equal angle"})`;
+  document.getElementById("blockTitle").textContent=`Block diagram: ${TITLES[S.mode]}`;
+}
+for(const k of ["sd","sdd","phi","ll"]){
+  const r=document.getElementById(k), n=document.getElementById(k+"N");
+  const set=v=>{v=clamp(+v||0,+r.min,+r.max); S[k]=v; r.value=v; n.value=v; renderAll();};
+  r.addEventListener("input",()=>set(r.value)); n.addEventListener("change",()=>set(n.value));
+}
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  S.mode=b.dataset.m; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b)); renderAll();});
+document.getElementById("proj").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  S.proj=b.dataset.p; document.querySelectorAll("#proj button").forEach(x=>x.classList.toggle("on",x===b)); renderAll();});
+document.getElementById("grid").addEventListener("change",e=>{S.grid=e.target.checked; renderAll();});
+document.getElementById("apply").addEventListener("click",()=>{parseData();renderAll();});
+document.getElementById("example").addEventListener("click",()=>{document.getElementById("data").value=exampleData();parseData();renderAll();});
+document.getElementById("clear").addEventListener("click",()=>{document.getElementById("data").value="";parseData();renderAll();});
+cv.addEventListener("mousemove",e=>{
+  const b=cv.getBoundingClientRect(), px=(e.clientX-b.left)*NS/b.width, py=(e.clientY-b.top)*NS/b.height;
+  const dx=px-C, dy=py-C, r=Math.hypot(dx,dy), out=document.getElementById("readout");
+  if(r>R){out.textContent="—";return;}
+  const t=norm360(Math.atan2(dx,-dy)/D2R), p=pOfR(r);
+  out.textContent=`Line ${p.toFixed(0)}° → ${t.toFixed(0)}°   |   as a pole: plane dip ${(90-p).toFixed(0)}° / dip dir ${norm360(t+180).toFixed(0).padStart(3,"0")}°`;
+});
+cv.addEventListener("mouseleave",()=>document.getElementById("readout").textContent="Move over the stereonet to read orientations");
+
+setupCanvas();
+document.getElementById("data").value=exampleData();
+parseData(); renderAll();
+window.addEventListener("resize",()=>{const d=Math.min(2,window.devicePixelRatio||1); if(d!==DPR){setupCanvas();drawNet();}});
+</script>
+</body>
+</html>
