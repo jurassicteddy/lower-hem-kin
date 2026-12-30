@@ -1,0 +1,52 @@
+# Tests the Rust version, builds it for the web and publishes the site:
+#   /                    start page (web/landing.html)
+#   /app/                Rust version (WebAssembly)
+#   /lower-hem-kin.html  HTML version
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust tools
+        run: |
+          rustup update stable
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - run: cargo test --locked
+      - run: scripts/build-web.sh
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/app
+          cp dist/* _site/app/
+          cp web/landing.html _site/index.html
+          cp lower-hem-kin.html _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

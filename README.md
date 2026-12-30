@@ -4,10 +4,13 @@ Interactive lower-hemisphere stereonet for kinematic analysis of rock-slope
 failure, with a rotatable 3D block diagram. Enter the slope and the
 discontinuities, then check which can slide or topple.
 
-## ▶️ [RUN THE APP](https://jurassicteddy.github.io/lower-hem-kin/lower-hem-kin.html)
+## ▶️ [RUN THE APP](https://jurassicteddy.github.io/lower-hem-kin/app/)
 
-> **[Click here to run the app](https://jurassicteddy.github.io/lower-hem-kin/lower-hem-kin.html)**
+> **[Click here to run the app](https://jurassicteddy.github.io/lower-hem-kin/app/)**
 > in your browser. There is nothing to install.
+>
+> This is the Rust version (approximately 8 MB). The
+> [HTML version](https://jurassicteddy.github.io/lower-hem-kin/lower-hem-kin.html) is much smaller and starts faster.
 
 - Failure modes: planar sliding, wedge sliding, flexural toppling, direct
   toppling and oblique toppling.
@@ -21,19 +24,20 @@ discontinuities, then check which can slide or topple.
 ![Demo of the Rust version: stereonet and block diagram for planar, wedge and toppling failure](kinematic_demo.gif)
 
 [MP4 version](kinematic_demo.mp4) (smaller file, sharper picture). The clip shows
-the [Rust version](#rust-version), so its controls look different from the HTML app.
+the [Rust version](#rust-version).
 
 ## Use
 
-[Run the app](https://jurassicteddy.github.io/lower-hem-kin/lower-hem-kin.html), or open `lower-hem-kin.html` from a download in a web browser.
-It is a single file that needs no server and no internet connection. Use
+[Run the app](https://jurassicteddy.github.io/lower-hem-kin/app/). To work offline, open `lower-hem-kin.html` from a
+download in a web browser. It is a single file that needs no server and no internet connection. Use
 **Load example** to see a worked case.
 
 ## Rust version
 
 The same app is also a Rust package, built with
 [egui / eframe](https://github.com/emilk/egui). It runs as a desktop program or
-in a browser (WebAssembly). The link above still runs the HTML version.
+in a browser (WebAssembly). Each push to `main` tests it and publishes it
+([workflow](.github/workflows/pages.yml)).
 
 You need Rust 1.95 or later ([rustup](https://rustup.rs)).
 
