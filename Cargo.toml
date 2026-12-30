@@ -1,0 +1,23 @@
+[package]
+name = "lower-hem-kin"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+description = "Kinematic analysis of rock slopes: lower-hemisphere stereonet and 3D block diagram"
+repository = "https://github.com/jurassicteddy/lower-hem-kin"
+
+[dependencies]
+eframe = "0.38"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.131"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "Element", "HtmlCanvasElement", "Window"] }
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["eframe", "snapshot", "wgpu"] }
+
+[profile.release]
+lto = true
+strip = "debuginfo"
